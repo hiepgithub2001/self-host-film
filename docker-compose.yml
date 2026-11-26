@@ -227,3 +227,23 @@ services:
       # and is the one that actually fills up.
       - /mnt/ssd:/extra-filesystems/mnt-ssd:ro
       - /mnt/hdd:/extra-filesystems/mnt-hdd:ro
+
+  # Vocabox Watch page: YouTube refuses Render's data-centre addresses, so the
+  # Vocabox API fetches subtitles through this relay on the home connection
+  # (2026-11-26). It forwards only YouTube's track-list and subtitle requests,
+  # and only with the key. Reachable from the internet solely through
+  # Tailscale Funnel: `tailscale funnel --bg --https=8443 http://127.0.0.1:8765`
+  # (https://ubuntu-2404.tail9dbb76.ts.net:8443). The script lives in the
+  # vocabox repo, so a `git pull` there plus `restart` updates it.
+  vocabox-relay:
+    image: python:3.12-alpine
+    container_name: vocabox-relay
+    restart: unless-stopped
+    logging: *default-logging
+    command: ["python", "-u", "/relay/youtube_relay.py"]
+    environment:
+      - RELAY_KEY=${VOCABOX_RELAY_KEY}
+    volumes:
+      - /mnt/ssd/vocabox/relay:/relay:ro
+    ports:
+      - 127.0.0.1:8765:8765
